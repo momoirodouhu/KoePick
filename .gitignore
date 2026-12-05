@@ -1,0 +1,17 @@
+.venv/
+.venv-win/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+outputs/
+data/
+checkpoints/
+*.wav
+*.safetensors
+*.pt
+!assets/speaker_vae.pt
+third_party/
+assets/vae_anchors_index.json
