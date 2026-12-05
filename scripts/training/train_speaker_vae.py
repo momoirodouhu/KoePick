@@ -150,7 +150,7 @@ def _run_audio_eval(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train SpeakerVAE on merged speaker embeddings.")
-    parser.add_argument("--metadata-path", default="data/anchors_merged_748/metadata.json")
+    parser.add_argument("--metadata-path", default="data/anchors_merged/metadata.json")
     parser.add_argument("--output-ckpt", default="outputs/vae/speaker_vae.pt")
     parser.add_argument("--latent-dim", type=int, default=10)
     parser.add_argument("--hidden-dim", type=int, default=512)

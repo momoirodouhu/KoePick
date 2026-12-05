@@ -39,9 +39,7 @@ from koepick.tts_engine import (
 )
 
 DEFAULT_EXISTING_METADATA = [
-    "data/anchors_standard/metadata.json",
-    "data/anchors_reserve_300/metadata.json",
-    "data/anchors_40steps/metadata.json",
+    "data/anchors/metadata.json",
 ]
 
 
@@ -105,7 +103,7 @@ def main() -> None:
         "--existing-metadata",
         nargs="+",
         default=DEFAULT_EXISTING_METADATA,
-        help="Existing metadata.json paths forming the reference space (~600 anchors).",
+        help="Existing metadata.json paths forming the reference space.",
     )
     parser.add_argument(
         "--similarity-mode",
@@ -165,7 +163,7 @@ def main() -> None:
     wav_dir.mkdir(parents=True, exist_ok=True)
     embed_dir.mkdir(parents=True, exist_ok=True)
 
-    # Load reference space (existing ~600 anchors)
+    # Load reference space from existing anchor metadata
     ref_paths = [Path(p) for p in args.existing_metadata]
     ref_ids, ref_matrix = load_existing_speaker_vectors(ref_paths, mode=args.similarity_mode)
     print(f"[edge] Loaded {len(ref_ids)} reference embeddings (mode={args.similarity_mode}).")

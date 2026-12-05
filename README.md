@@ -53,6 +53,16 @@ uv run pytest -q
 uv run ruff check src scripts tests
 ```
 
+## リポジトリ構成とスクリプト
+
+- `src/koepick/`: 探索ロジック（PairwiseGP / `SpeakerVAE`）、音声品質チェック、Gradio UI 本体
+- `assets/`: 事前学習済みの `speaker_vae.pt` と領域プロファイル `vae_profile.json`
+- `scripts/run_app.py`: Web UI 起動スクリプト
+- `scripts/training/`: アンカー生成から `SpeakerVAE` 学習・エクスポートまでの学習パイプライン（通常利用では実行不要）
+- `scripts/diagnostics/`: WAV 音響指標計測や SLERP 補間検証などの診断ツール
+
+学習・検証用スクリプトの詳しい使い方は [scripts/README.md](scripts/README.md) を参照してください。
+
 ## ライセンス
 
 本リポジトリのコードおよび同梱アセット（`assets/speaker_vae.pt`, `assets/vae_profile.json`）は [MIT License](LICENSE) の下で公開されています。

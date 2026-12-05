@@ -1,4 +1,4 @@
-"""Step 1 verification: SLERP interpolation + --ref-embed + --caption overlay test."""
+"""Verify SLERP speaker embedding interpolation and caption style overlay."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def main() -> None:
     parser.add_argument("--num-steps", type=int, default=None)
     parser.add_argument("--seconds", type=float, default=None)
     parser.add_argument("--seed", type=int, default=1234)
-    parser.add_argument("--output-dir", default="outputs/step1_slerp")
+    parser.add_argument("--output-dir", default="outputs/slerp_verify")
     args = parser.parse_args()
 
     out_dir = Path(args.output_dir)

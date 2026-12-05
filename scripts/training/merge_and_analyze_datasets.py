@@ -1,7 +1,6 @@
-"""Non-destructively merge existing + edge anchor datasets and quantify spatial expansion.
+"""Non-destructively merge baseline and edge anchor datasets and quantify spatial expansion.
 
-Original dataset directories (`anchors_standard`, `anchors_reserve_300`,
-`anchors_40steps`, `anchors_edge`) are never modified or moved; the merged
+Original dataset directories are never modified or moved; the merged
 `metadata.json` simply references their original `wav_path` / `embed_path` and
 records `source_dataset` + `source_anchor_id` for 100% reversibility.
 """
@@ -20,11 +19,17 @@ from koepick.audio_qc import stack_speaker_vectors
 from koepick.tts_engine import load_speaker_embedding
 
 DEFAULT_SOURCES = [
-    ("anchors_standard", "data/anchors_standard/metadata.json"),
-    ("anchors_reserve_300", "data/anchors_reserve_300/metadata.json"),
-    ("anchors_40steps", "data/anchors_40steps/metadata.json"),
-    ("anchors_edge", "data/anchors_edge/metadata.json"),
+    "anchors=data/anchors/metadata.json",
+    "anchors_edge=data/anchors_edge/metadata.json",
 ]
+
+
+def _parse_source_spec(spec: str) -> tuple[str, Path]:
+    if "=" in spec:
+        name, path_str = spec.split("=", 1)
+        return name.strip(), Path(path_str.strip())
+    path = Path(spec.strip())
+    return path.parent.name or "anchors", path
 
 
 def _space_metrics(label: str, embs: list) -> dict[str, float]:
@@ -96,8 +101,14 @@ def main() -> None:
         description="Non-destructively merge anchor datasets and measure spatial expansion."
     )
     parser.add_argument(
+        "--sources",
+        nargs="+",
+        default=DEFAULT_SOURCES,
+        help="Input metadata.json specs as 'name=path' or 'path' (default: anchors & anchors_edge).",
+    )
+    parser.add_argument(
         "--output-meta",
-        default="data/anchors_merged_748/metadata.json",
+        default="data/anchors_merged/metadata.json",
         help="Output path for the reversible merged metadata.json.",
     )
     args = parser.parse_args()
@@ -109,8 +120,8 @@ def main() -> None:
     all_embs = []
     collisions = 0
 
-    for source_name, meta_str in DEFAULT_SOURCES:
-        meta_path = Path(meta_str)
+    for raw_source in args.sources:
+        source_name, meta_path = _parse_source_spec(raw_source)
         items = json.loads(meta_path.read_text(encoding="utf-8"))
         for item in items:
             embed_path = Path(item["embed_path"])
@@ -149,18 +160,22 @@ def main() -> None:
     print(f"[merge] Genders: {dict(Counter(x['gender'] for x in merged))}")
     print(f"[merge] Ages:    {dict(Counter(x['age'] for x in merged))}")
 
-    m_base = _space_metrics("Baseline (existing 597)", baseline_embs)
-    _space_metrics("Edge only (151)", edge_embs)
-    m_all = _space_metrics("Merged (748)", all_embs)
+    if baseline_embs and edge_embs:
+        m_base = _space_metrics(f"Baseline ({len(baseline_embs)})", baseline_embs)
+        _space_metrics(f"Edge only ({len(edge_embs)})", edge_embs)
+        m_all = _space_metrics(f"Merged ({len(all_embs)})", all_embs)
 
-    print("\n=== Expansion Delta (Merged 748 vs Baseline 597) ===")
-    print(f"  centroid_dist_p90 : {m_base['centroid_dist_p90']:.4f} -> {m_all['centroid_dist_p90']:.4f} ({(m_all['centroid_dist_p90']/m_base['centroid_dist_p90']-1)*100:+.1f}%)")
-    print(f"  centroid_dist_max : {m_base['centroid_dist_max']:.4f} -> {m_all['centroid_dist_max']:.4f} ({(m_all['centroid_dist_max']/m_base['centroid_dist_max']-1)*100:+.1f}%)")
-    print(f"  pca16_range_sum   : {m_base['pca16_range_sum']:.4f} -> {m_all['pca16_range_sum']:.4f} ({(m_all['pca16_range_sum']/m_base['pca16_range_sum']-1)*100:+.1f}%)")
-    print(f"  pca16_std_sum     : {m_base['pca16_std_sum']:.4f} -> {m_all['pca16_std_sum']:.4f} ({(m_all['pca16_std_sum']/m_base['pca16_std_sum']-1)*100:+.1f}%)")
-    print(f"  pooled_mean_sim   : {m_base['pooled_mean_pair_sim']:.4f} -> {m_all['pooled_mean_pair_sim']:.4f}")
+        print(f"\n=== Expansion Delta (Merged {len(all_embs)} vs Baseline {len(baseline_embs)}) ===")
+        print(f"  centroid_dist_p90 : {m_base['centroid_dist_p90']:.4f} -> {m_all['centroid_dist_p90']:.4f} ({(m_all['centroid_dist_p90']/m_base['centroid_dist_p90']-1)*100:+.1f}%)")
+        print(f"  centroid_dist_max : {m_base['centroid_dist_max']:.4f} -> {m_all['centroid_dist_max']:.4f} ({(m_all['centroid_dist_max']/m_base['centroid_dist_max']-1)*100:+.1f}%)")
+        print(f"  pca16_range_sum   : {m_base['pca16_range_sum']:.4f} -> {m_all['pca16_range_sum']:.4f} ({(m_all['pca16_range_sum']/m_base['pca16_range_sum']-1)*100:+.1f}%)")
+        print(f"  pca16_std_sum     : {m_base['pca16_std_sum']:.4f} -> {m_all['pca16_std_sum']:.4f} ({(m_all['pca16_std_sum']/m_base['pca16_std_sum']-1)*100:+.1f}%)")
+        print(f"  pooled_mean_sim   : {m_base['pooled_mean_pair_sim']:.4f} -> {m_all['pooled_mean_pair_sim']:.4f}")
+    elif all_embs:
+        _space_metrics(f"Merged ({len(all_embs)})", all_embs)
 
-    print(f"\n[Merged] Verified {len(merged)} embeddings with shape {tuple(all_embs[0].shape)}")
+    if all_embs:
+        print(f"\n[Merged] Verified {len(merged)} embeddings with shape {tuple(all_embs[0].shape)}")
 
 
 if __name__ == "__main__":

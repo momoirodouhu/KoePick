@@ -17,7 +17,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--metadata-path",
-        default="data/anchors_merged_748/metadata.json",
+        default="data/anchors_merged/metadata.json",
         help="Input anchor metadata.json containing embed_path entries.",
     )
     parser.add_argument(

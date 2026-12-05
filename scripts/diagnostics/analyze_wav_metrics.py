@@ -1,4 +1,4 @@
-"""Analyze generated Step 1 WAV files for voice quality, F0, and spectral metrics."""
+"""Analyze WAV files for voice quality, F0, and spectral metrics."""
 
 from __future__ import annotations
 
@@ -48,7 +48,9 @@ def analyze_wav(path: Path) -> dict[str, float | str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Analyze WAVs produced by Step 1 verification.")
+    parser = argparse.ArgumentParser(
+        description="Analyze WAV files for duration, RMS, peak, voiced ratio, F0, and spectral centroid."
+    )
     parser.add_argument("wavs", nargs="+", help="Paths to WAV files.")
     args = parser.parse_args()
 
